@@ -1295,9 +1295,22 @@ def print_order(order_id):
     display_number=display_map.get(int(order_id), order_id)
     total=max(0,float(o['value'] or 0)-float(o['discount'] or 0))
     rows=''.join(f"<tr><td>{i['description'] or ''}</td><td>{i['qty']}</td><td>{_doc_money(i['unit_price'])}</td><td>{_doc_money(float(i['qty'] or 0)*float(i['unit_price'] or 0))}</td></tr>" for i in items)
-    # Compatibilidade com OS antigas: quando não há linhas em order_items,
-    # recupera a descrição gravada no campo orders.service.
-    if not rows:
+    # Compatibilidade com OS antigas: divide a combinação conhecida em serviços
+    # individuais com os valores confirmados pelo cliente, sem alterar o financeiro.
+    combined_description = ''
+    if len(items) == 1:
+        combined_description = str(items[0].get('description') or '').strip()
+    elif not items:
+        combined_description = str(o['service'] or '').strip()
+    normalized_description = ''.join(ch for ch in __import__('unicodedata').normalize('NFD', combined_description.lower()) if __import__('unicodedata').category(ch) != 'Mn')
+    if ('polimento tecnico' in normalized_description and
+        'higienizacao e hidratacao de bancos' in normalized_description and
+        ('+' in combined_description or len(items) == 0)):
+        rows = (
+            f"<tr><td>Polimento Técnico</td><td>1</td><td>{_doc_money(800)}</td><td>{_doc_money(800)}</td></tr>"
+            f"<tr><td>Higienização e Hidratação de Bancos</td><td>1</td><td>{_doc_money(300)}</td><td>{_doc_money(300)}</td></tr>"
+        )
+    elif not rows:
         legacy_service=str(o['service'] or '').strip()
         if legacy_service:
             rows=f"<tr><td>{legacy_service}</td><td>1</td><td>{_doc_money(total)}</td><td>{_doc_money(total)}</td></tr>"
