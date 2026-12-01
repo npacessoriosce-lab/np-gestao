@@ -1295,6 +1295,12 @@ def print_order(order_id):
     display_number=display_map.get(int(order_id), order_id)
     total=max(0,float(o['value'] or 0)-float(o['discount'] or 0))
     rows=''.join(f"<tr><td>{i['description'] or ''}</td><td>{i['qty']}</td><td>{_doc_money(i['unit_price'])}</td><td>{_doc_money(float(i['qty'] or 0)*float(i['unit_price'] or 0))}</td></tr>" for i in items)
+    # Compatibilidade com OS antigas: quando não há linhas em order_items,
+    # recupera a descrição gravada no campo orders.service.
+    if not rows:
+        legacy_service=str(o['service'] or '').strip()
+        if legacy_service:
+            rows=f"<tr><td>{legacy_service}</td><td>1</td><td>{_doc_money(total)}</td><td>{_doc_money(total)}</td></tr>"
     photos_html=''.join(f"<div class='photo'><b>{p['area']} — {p['moment']}</b><img src='/uploads/orders/{p['filename']}'></div>" for p in photos)
     brand=(v['brand'] if v else '') or ''; model=(v['model'] if v else '') or ''; year=(v['year'] if v else '') or ''; color=(v['color'] if v else '') or ''
     plate=o['plate'] or ''; phone=(v['phone'] if v else '') or ''; date_today=datetime.date.today().strftime('%d/%m/%Y')
